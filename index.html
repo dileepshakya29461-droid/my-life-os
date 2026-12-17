@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>My Life OS — Personal Dashboard</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: #273549;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 84px; line-height: 1.45; }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(11, 17, 32, 0.92); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border); padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    header h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.3px; }
+    header span { font-size: 0.78rem; color: var(--accent); background: rgba(56,189,248,0.12); padding: 4px 10px; border-radius: 999px; }
+    .container { max-width: 780px; margin: 0 auto; padding: 14px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (min-width: 600px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+    .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+    .stat-box .label { font-size: 0.75rem; color: var(--muted); }
+    .stat-box .val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; color: var(--accent); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+    .card h2 { font-size: 1rem; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    input, select, textarea {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; font-size: 0.92rem; width: 100%;
+    }
+    .row input, .row select { flex: 1; min-width: 140px; }
+    button {
+      background: var(--accent); color: #06101e; border: none; border-radius: 10px;
+      padding: 10px 14px; font-weight: 700; font-size: 0.88rem; cursor: pointer;
+    }
+    button.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    button.danger { background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); padding: 6px 10px; font-size: 0.78rem; }
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .item {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .item-left { display: flex; align-items: center; gap: 10px; flex: 1; }
+    .item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent-2); }
+    .done { text-decoration: line-through; color: var(--muted); }
+    .badge { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: rgba(56,189,248,0.15); color: var(--accent); }
+    .progress-wrap { background: var(--card-2); border-radius: 999px; height: 10px; overflow: hidden; margin-top: 6px; }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.25s; }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: rgba(11, 17, 32, 0.96); border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; padding: 8px 4px;
+    }
+    .nav-btn {
+      background: transparent; color: var(--muted); display: flex; flex-direction: column;
+      align-items: center; font-size: 0.7rem; padding: 4px 8px; font-weight: 600;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .small-note { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>My Life OS</h1>
+    <span id="todayLabel"></span>
+  </header>
+
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="label">Tasks Done</div>
+        <div class="val" id="statTasks">0/0</div>
+      </div>
+      <div class="stat-box">
+        <div class="label">Study Today</div>
+        <div class="val" id="statHours">0h</div>
+      </div>
+      <div class="stat-box">
+        <div class="label">Habits Streak</div>
+        <div class="val" id="statHabits">0/0</div>
+      </div>
+      <div class="stat-box">
+        <div class="label">Goals Avg</div>
+        <div class="val" id="statGoals">0%</div>
+      </div>
+    </div>
+
+    <!-- TAB 1: DASHBOARD & TASKS -->
+    <section id="tab-home" class="tab active">
+      <div class="card">
+        <h2>Daily Tasks & To-Do</h2>
+        <div class="row">
+          <input id="taskInput" type="text" placeholder="नया टास्क लिखें..." />
+          <select id="taskTag">
+            <option value="General">General</option>
+            <option value="SSC">SSC</option>
+            <option value="Routine">Routine</option>
+          </select>
+          <button onclick="addTask()">Add</button>
+        </div>
+        <div id="taskList" class="list"></div>
+      </div>
+
+      <div class="card">
+        <h2>Daily Routine</h2>
+        <div class="row">
+          <input id="routineTime" type="text" placeholder="समय (जैसे 06:00 AM)" />
+          <input id="routineTitle" type="text" placeholder="रूटीन काम..." />
+          <button onclick="addRoutine()">Add</button>
+        </div>
+        <div id="routineList" class="list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SSC STUDY & HOURS -->
+    <section id="tab-study" class="tab">
+      <div class="card">
+        <h2>Daily Study Hours Log</h2>
+        <div class="row">
+          <input id="studySubject" type="text" placeholder="विषय (GS, Reasoning, English, Shorthand)" />
+          <input id="studyHours" type="number" step="0.5" min="0.5" placeholder="घंटे (जैसे 2.5)" />
+          <button onclick="addStudyLog()">Log</button>
+        </div>
+        <div id="studyList" class="list"></div>
+      </div>
+
+      <div class="card">
+        <h2>SSC Syllabus / Topic Tracker</h2>
+        <div class="row">
+          <input id="sscTopic" type="text" placeholder="टॉपिक नाम..." />
+          <button onclick="addSscTopic()">Add</button>
+        </div>
+        <div id="sscList" class="list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: HABITS & GOALS -->
+    <section id="tab-goals" class="tab">
+      <div class="card">
+        <h2>Daily Habit Tracker</h2>
+        <div class="row">
+          <input id="habitInput" type="text" placeholder="आदत (जैसे Shorthand Practice, Workout)" />
+          <button onclick="addHabit()">Add</button>
+        </div>
+        <div id="habitList" class="list"></div>
+      </div>
+
+      <div class="card">
+        <h2>Goals & Progress</h2>
+        <div class="row">
+          <input id="goalTitle" type="text" placeholder="लक्ष्य का नाम..." />
+          <input id="goalPct" type="number" min="0" max="100" placeholder="% (0-100)" />
+          <button onclick="addGoal()">Save</button>
+        </div>
+        <div id="goalList" class="list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: NOTES & STATS -->
+    <section id="tab-notes" class="tab">
+      <div class="card">
+        <h2>Quick Notes</h2>
+        <textarea id="notesBox" rows="6" placeholder="यहाँ ज़रूरी पॉइंट्स या रिवीजन नोट्स लिखें..."></textarea>
+        <div class="row" style="margin-top: 10px;">
+          <button onclick="saveNotes()">Save Notes</button>
+          <button class="secondary" onclick="exportData()">Backup JSON</button>
+        </div>
+        <p class="small-note" id="saveStatus">सारा डेटा आपके ब्राउज़र के LocalStorage में सुरक्षित है।</p>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('tab-home', this)">Home</button>
+    <button class="nav-btn" onclick="switchTab('tab-study', this)">SSC Study</button>
+    <button class="nav-btn" onclick="switchTab('tab-goals', this)">Habits/Goals</button>
+    <button class="nav-btn" onclick="switchTab('tab-notes', this)">Notes</button>
+  </nav>
+
+  <script>
+    const KEY = "my_life_os_v1";
+    const defaultData = {
+      tasks: [{ id: 1, text: "Mock Test Analysis", tag: "SSC", done: false }],
+      routines: [{ id: 1, time: "06:00 AM", title: "Morning Routine & Exercise", done: false }],
+      studyLogs: [{ id: 1, subject: "GS Revision", hours: 2, date: todayStr() }],
+      sscTopics: [{ id: 1, title: "Indian Polity - Fundamental Rights", done: false }],
+      habits: [{ id: 1, name: "Hindi Shorthand Practice", done: false }],
+      goals: [{ id: 1, title: "SSC Exam Target Readiness", pct: 60 }],
+      notes: ""
+    };
+
+    let state = loadState();
+
+    function todayStr() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        return raw ? { ...defaultData, ...JSON.parse(raw) } : structuredClone(defaultData);
+      } catch {
+        return structuredClone(defaultData);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      if (btn) btn.classList.add("active");
+    }
+
+    function addTask() {
+      const text = document.getElementById("taskInput").value.trim();
+      const tag = document.getElementById("taskTag").value;
+      if (!text) return;
+      state.tasks.unshift({ id: Date.now(), text, tag, done: false });
+      document.getElementById("taskInput").value = "";
+      saveState();
+    }
+
+    function toggleTask(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (t) { t.done = !t.done; saveState(); }
+    }
+
+    function delItem(arrName, id) {
+      state[arrName] = state[arrName].filter(x => x.id !== id);
+      saveState();
+    }
+
+    function addRoutine() {
+      const time = document.getElementById("routineTime").value.trim() || "Anytime";
+      const title = document.getElementById("routineTitle").value.trim();
+      if (!title) return;
+      state.routines.push({ id: Date.now(), time, title, done: false });
+      document.getElementById("routineTime").value = "";
+      document.getElementById("routineTitle").value = "";
+      saveState();
+    }
+
+    function toggleRoutine(id) {
+      const r = state.routines.find(x => x.id === id);
+      if (r) { r.done = !r.done; saveState(); }
+    }
+
+    function addStudyLog() {
+      const subject = document.getElementById("studySubject").value.trim();
+      const hours = parseFloat(document.getElementById("studyHours").value);
+      if (!subject || isNaN(hours) || hours <= 0) return;
+      state.studyLogs.unshift({ id: Date.now(), subject, hours, date: todayStr() });
+      document.getElementById("studySubject").value = "";
+      document.getElementById("studyHours").value = "";
+      saveState();
+    }
+
+    function addSscTopic() {
+      const title = document.getElementById("sscTopic").value.trim();
+      if (!title) return;
+      state.sscTopics.unshift({ id: Date.now(), title, done: false });
+      document.getElementById("sscTopic").value = "";
+      saveState();
+    }
+
+    function toggleSsc(id) {
+      const s = state.sscTopics.find(x => x.id === id);
+      if (s) { s.done = !s.done; saveState(); }
+    }
+
+    function addHabit() {
+      const name = document.getElementById("habitInput").value.trim();
+      if (!name) return;
+      state.habits.push({ id: Date.now(), name, done: false });
+      document.getElementById("habitInput").value = "";
+      saveState();
+    }
+
+    function toggleHabit(id) {
+      const h = state.habits.find(x => x.id === id);
+      if (h) { h.done = !h.done; saveState(); }
+    }
+
+    function addGoal() {
+      const title = document.getElementById("goalTitle").value.trim();
+      const pct = Math.max(0, Math.min(100, parseInt(document.getElementById("goalPct").value || "0", 10)));
+      if (!title) return;
+      state.goals.push({ id: Date.now(), title, pct });
+      document.getElementById("goalTitle").value = "";
+      document.getElementById("goalPct").value = "";
+      saveState();
+    }
+
+    function saveNotes() {
+      state.notes = document.getElementById("notesBox").value;
+      saveState();
+      document.getElementById("saveStatus").textContent = "Notes सेव हो गए (" + new Date().toLocaleTimeString() + ")";
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "my-life-os-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderAll() {
+      document.getElementById("todayLabel").textContent = todayStr();
+
+      // Tasks
+      const taskList = document.getElementById("taskList");
+      taskList.innerHTML = state.tasks.map(t => `
+        <div class="item">
+          <div class="item-left">
+            <input type="checkbox" ${t.done ? "checked" : ""} onchange="toggleTask(${t.id})" />
+            <span class="${t.done ? "done" : ""}">${escapeHtml(t.text)}</span>
+            <span class="badge">${escapeHtml(t.tag)}</span>
+          </div>
+          <button class="danger" onclick="delItem('tasks', ${t.id})">✕</button>
+        </div>
+      `).join("") || `<p class="small-note">कोई टास्क नहीं है।</p>`;
+
+      // Routines
+      const routineList = document.getElementById("routineList");
+      routineList.innerHTML = state.routines.map(r => `
+        <div class="item">
+          <div class="item-left">
+            <input type="checkbox" ${r.done ? "checked" : ""} onchange="toggleRoutine(${r.id})" />
+            <span class="badge">${escapeHtml(r.time)}</span>
+            <span class="${r.done ? "done" : ""}">${escapeHtml(r.title)}</span>
+          </div>
+          <button class="danger" onclick="delItem('routines', ${r.id})">✕</button>
+        </div>
+      `).join("") || `<p class="small-note">कोई रूटीन आइटम नहीं है।</p>`;
+
+      // Study Logs
+      const studyList = document.getElementById("studyList");
+      studyList.innerHTML = state.studyLogs.map(s => `
+        <div class="item">
+          <div class="item-left">
+            <strong>${escapeHtml(s.subject)}</strong>
+            <span class="badge">${s.hours} hr</span>
+            <span class="small-note" style="margin:0">${s.date}</span>
+          </div>
+          <button class="danger" onclick="delItem('studyLogs', ${s.id})">✕</button>
+        </div>
+      `).join("") || `<p class="small-note">अभी कोई स्टडी लॉग नहीं है।</p>`;
+
+      // SSC Topics
+      const sscList = document.getElementById("sscList");
+      sscList.innerHTML = state.sscTopics.map(s => `
+        <div class="item">
+          <div class="item-left">
+            <input type="checkbox" ${s.done ? "checked" : ""} onchange="toggleSsc(${s.id})" />
+            <span class="${s.done ? "done" : ""}">${escapeHtml(s.title)}</span>
+          </div>
+          <button class="danger" onclick="delItem('sscTopics', ${s.id})">✕</button>
+        </div>
+      `).join("") || `<p class="small-note">कोई SSC टॉपिक नहीं जोड़ा गया।</p>`;
+
+      // Habits
+      const habitList = document.getElementById("habitList");
+      habitList.innerHTML = state.habits.map(h => `
+        <div class="item">
+          <div class="item-left">
+            <input type="checkbox" ${h.done ? "checked" : ""} onchange="toggleHabit(${h.id})" />
+            <span class="${h.done ? "done" : ""}">${escapeHtml(h.name)}</span>
+          </div>
+          <button class="danger" onclick="delItem('habits', ${h.id})">✕</button>
+        </div>
+      `).join("") || `<p class="small-note">कोई आदत नहीं जोड़ी गई।</p>`;
+
+      // Goals
+      const goalList = document.getElementById("goalList");
+      goalList.innerHTML = state.goals.map(g => `
+        <div class="item" style="flex-direction:column;align-items:stretch;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>${escapeHtml(g.title)}</strong>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <span class="badge">${g.pct}%</span>
+              <button class="danger" onclick="delItem('goals', ${g.id})">✕</button>
+            </div>
+          </div>
+          <div class="progress-wrap"><div class="progress-bar" style="width:${g.pct}%"></div></div>
+        </div>
+      `).join("") || `<p class="small-note">कोई लक्ष्य सेट नहीं है।</p>`;
+
+      document.getElementById("notesBox").value = state.notes || "";
+
+      // Top Stats
+      const doneTasks = state.tasks.filter(x => x.done).length;
+      document.getElementById("statTasks").textContent = `${doneTasks}/${state.tasks.length}`;
+
+      const todayHours = state.studyLogs
+        .filter(x => x.date === todayStr())
+        .reduce((acc, x) => acc + Number(x.hours || 0), 0);
+      document.getElementById("statHours").textContent = `${todayHours}h`;
+
+      const doneHabits = state.habits.filter(x => x.done).length;
+      document.getElementById("statHabits").textContent = `${doneHabits}/${state.habits.length}`;
+
+      const avgGoal = state.goals.length
+        ? Math.round(state.goals.reduce((a, b) => a + Number(b.pct || 0), 0) / state.goals.length)
+        : 0;
+      document.getElementById("statGoals").textContent = `${avgGoal}%`;
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
