@@ -1,0 +1,19 @@
+{
+  "name": "My Life OS",
+  "short_name": "Life OS",
+  "description": "Personal Life Dashboard — Daily Tasks, Habit Tracker, SSC Study Tracker, Study Hours, Goals, Daily Routine & Notes",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b1120",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
